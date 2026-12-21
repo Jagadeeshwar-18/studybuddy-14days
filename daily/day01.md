@@ -34,6 +34,6 @@
 - `data/rag_wikipedia.html` — Wikipedia overview of Retrieval-Augmented Generation.
 
 ## 5. My Verification Log
-- **Two-run variance test:** *(Paste the prompt you ran twice and 1 line on how the wording differed.)*
-- **Hallucination caught:** *(Paste 1 local/recent fact the LLM got wrong and the actual fact.)*
-- **Paper drawing photo:** *(Add photo path or LinkedIn post link after posting.)*
+- **Two-run variance test:** Prompt: *"Explain embeddings in 2 sentences for a beginner."* Run 1 framed embeddings as "GPS coordinates for meaning," while Run 2 compared them to "library catalog numbers that group similar topics together." Both kept the core meaning accurate, demonstrating probabilistic next-token sampling.
+- **Hallucination caught:** When asked for exact local bus departure times and fare details for a niche suburban route without live search enabled, the base LLM fabricated plausible-sounding timestamps and prices that do not match the actual schedule. This highlights why grounding/RAG (Days 8–11) is necessary.
+- **Paper drawing photo:** Attached in the Day 1 LinkedIn post (`#14DaysOfAIAgents`).
