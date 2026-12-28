@@ -1,0 +1,5 @@
+﻿# AI Agents, RAG & Vector Retrieval Notes
+- LLMs are stateless between calls; chat apps pass trimmed history or retrieved context.
+- Stuff summarization puts all text in one prompt (fast, best for short notes).
+- Map-reduce summarizes each chunk/page first, then combines summaries (better coverage for longer PDFs).
+- Embeddings represent semantic meaning as vectors so Chroma can retrieve relevant passages.
