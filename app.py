@@ -9,10 +9,11 @@ from studybuddy.chains import (
 )
 from studybuddy.chat import DEFAULT_PERSONA, chat
 from studybuddy.loaders import load_all
+from studybuddy.rag import ask_notes
 
-st.set_page_config(page_title="StudyBuddy v0.1", page_icon="📚", layout="wide")
-st.title("StudyBuddy v0.1")
-st.caption("14 Days of AI Agents — Chat, Explain, Flashcards, Quiz & Notes Summary")
+st.set_page_config(page_title="StudyBuddy v0.2", page_icon="📚", layout="wide")
+st.title("StudyBuddy v0.2")
+st.caption("14 Days of AI Agents — Chat, Explain, Flashcards, Notes Summary & RAG with Sources")
 
 if "history" not in st.session_state:
     st.session_state.history = []
@@ -24,12 +25,14 @@ if "last_explanation" not in st.session_state:
     st.session_state.last_explanation = ""
 if "notes_summary" not in st.session_state:
     st.session_state.notes_summary = ""
+if "rag_history" not in st.session_state:
+    st.session_state.rag_history = []
 if "mode" not in st.session_state:
-    st.session_state.mode = "Chat"
+    st.session_state.mode = "Ask my notes"
 
 with st.sidebar:
     st.header("Controls")
-    mode = st.radio("Mode", ["Chat", "Explain", "Flashcards", "Notes"], key="mode")
+    mode = st.radio("Mode", ["Ask my notes", "Chat", "Explain", "Flashcards", "Notes"], key="mode")
     provider = st.selectbox("Provider", ["groq", "ollama"], index=0)
     max_history = st.slider("History turns kept (messages)", min_value=2, max_value=20, value=6, step=2)
     persona = st.text_area("Persona (System Prompt)", value=DEFAULT_PERSONA, height=120)
@@ -49,6 +52,7 @@ with st.sidebar:
 
     if st.button("Clear Chat", use_container_width=True):
         st.session_state.history = []
+        st.session_state.rag_history = []
         st.rerun()
 
 if explain_clicked:
@@ -78,7 +82,39 @@ if notes_clicked:
     st.session_state.mode = "Notes"
     st.rerun()
 
-if mode == "Chat":
+if mode == "Ask my notes":
+    st.subheader("Ask my notes (RAG with Sources)")
+    for entry in st.session_state.rag_history:
+        with st.chat_message("user"):
+            st.markdown(entry["question"])
+        with st.chat_message("assistant"):
+            st.markdown(entry["answer"])
+            with st.expander("Sources"):
+                for idx, doc in enumerate(entry["sources"], start=1):
+                    src = doc.metadata.get("source", "unknown")
+                    page = doc.metadata.get("page", "-")
+                    st.markdown(f"**[{idx}] `{src}` — page `{page}`**")
+                    st.caption(doc.page_content[:400])
+
+    rag_q = st.chat_input("Ask a question grounded in your data/ notes...")
+    if rag_q:
+        with st.chat_message("user"):
+            st.markdown(rag_q)
+        with st.chat_message("assistant"):
+            with st.spinner("Retrieving passages and generating answer..."):
+                answer, docs = ask_notes(rag_q, k=4, search_type="similarity", provider=provider)
+                st.markdown(answer)
+                with st.expander("Sources"):
+                    for idx, doc in enumerate(docs, start=1):
+                        src = doc.metadata.get("source", "unknown")
+                        page = doc.metadata.get("page", "-")
+                        st.markdown(f"**[{idx}] `{src}` — page `{page}`**")
+                        st.caption(doc.page_content[:400])
+        st.session_state.rag_history.append(
+            {"question": rag_q, "answer": answer, "sources": docs}
+        )
+
+elif mode == "Chat":
     history: list[BaseMessage] = st.session_state.history
     for msg in history:
         role = "user" if isinstance(msg, HumanMessage) else "assistant"
